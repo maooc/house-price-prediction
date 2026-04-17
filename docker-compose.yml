@@ -1,0 +1,49 @@
+services:
+  house-price-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      network: host
+      args:
+        - BUILDKIT_INLINE_CACHE=1
+    image: house-price-prediction:latest
+    container_name: house-price-api
+    ports:
+      - "5001:5001"
+    environment:
+      - PORT=5001
+      - MODEL_DIR=/app/models
+      - OMP_NUM_THREADS=1
+      - OPENBLAS_NUM_THREADS=1
+      - MKL_NUM_THREADS=1
+      - VECLIB_MAXIMUM_THREADS=1
+      - NUMEXPR_NUM_THREADS=1
+      - FLASK_APP=app.py
+      - FLASK_ENV=production
+      - PYTHONUNBUFFERED=1
+      - PYTHONDONTWRITEBYTECODE=1
+    volumes:
+      - ./datasets:/app/datasets
+      - ./models:/app/models
+      - ./app.py:/app/app.py:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5001/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    networks:
+      - house-price-network
+
+networks:
+  house-price-network:
+    driver: bridge
