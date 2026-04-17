@@ -83,9 +83,8 @@ class HousePricePredictor:
         self.models = {
             'LinearRegression': LinearRegression(),
             'Ridge': Ridge(alpha=1.0),
-            'Lasso': Lasso(alpha=1.0),
-            'RandomForest': RandomForestRegressor(n_estimators=100, random_state=42, n_jobs=-1),
-            'GradientBoosting': GradientBoostingRegressor(n_estimators=100, random_state=42)
+            'RandomForest': RandomForestRegressor(n_estimators=50, max_depth=10, random_state=42, n_jobs=1),
+            'GradientBoosting': GradientBoostingRegressor(n_estimators=50, max_depth=5, random_state=42)
         }
         
         results = {}
@@ -93,7 +92,7 @@ class HousePricePredictor:
         for name, model in self.models.items():
             print(f"\n训练 {name}...")
             
-            cv_scores = cross_val_score(model, X_train, y_train, cv=5, scoring='neg_mean_absolute_error')
+            cv_scores = cross_val_score(model, X_train, y_train, cv=3, scoring='neg_mean_absolute_error', n_jobs=1)
             mae_scores = -cv_scores
             print(f"交叉验证 MAE: {mae_scores.mean():,.0f} (+/- {mae_scores.std():,.0f})")
             
@@ -112,34 +111,8 @@ class HousePricePredictor:
         return results
     
     def tune_hyperparameters(self, X_train, y_train):
-        print(f"\n对 {self.best_model_name} 进行超参数调优...")
-        
-        if self.best_model_name == 'RandomForest':
-            param_grid = {
-                'n_estimators': [100, 200],
-                'max_depth': [10, 20, None],
-                'min_samples_split': [2, 5],
-                'min_samples_leaf': [1, 2]
-            }
-        elif self.best_model_name == 'GradientBoosting':
-            param_grid = {
-                'n_estimators': [100, 200],
-                'learning_rate': [0.05, 0.1],
-                'max_depth': [3, 5, 7]
-            }
-        else:
-            print("当前最佳模型使用默认参数")
-            return
-        
-        grid_search = GridSearchCV(
-            self.best_model, param_grid, cv=5, 
-            scoring='neg_mean_absolute_error', n_jobs=-1
-        )
-        grid_search.fit(X_train, y_train)
-        
-        self.best_model = grid_search.best_estimator_
-        print(f"最佳参数: {grid_search.best_params_}")
-        print(f"最佳 MAE: {-grid_search.best_score_:,.0f}")
+        print(f"\n跳过超参数调优（内存优化模式），使用当前最佳模型: {self.best_model_name}")
+        return
     
     def evaluate(self, X_test, y_test):
         y_pred = self.best_model.predict(X_test)
