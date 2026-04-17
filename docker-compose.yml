@@ -1,0 +1,37 @@
+services:
+  house-price-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: house-price-prediction
+    ports:
+      - "5001:5001"
+    environment:
+      - PORT=5001
+      - MODEL_DIR=models
+      - FLASK_APP=app.py
+      - FLASK_ENV=production
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - ./datasets:/app/datasets
+      - ./models:/app/models
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
